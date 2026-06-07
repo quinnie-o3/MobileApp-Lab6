@@ -11,7 +11,7 @@ object OpenCvManager {
         if (isInitialized) return true
         
         isInitialized = try {
-            if (OpenCVLoader.initDebug()) {
+            if (OpenCVLoader.initLocal()) {
                 Log.d(TAG, "OpenCV initialization succeeded")
                 true
             } else {

@@ -33,13 +33,26 @@ class FaceRecognitionProcessor(private val context: Context) {
             val cascadeDir = context.getDir("cascade", Context.MODE_PRIVATE)
             val cascadeFile = File(cascadeDir, "haarcascade_frontalface_default.xml")
             if (!cascadeFile.exists()) {
-                context.resources.openRawResource(R.raw.haarcascade_frontalface_default).use { input ->
+                val cascadeId = context.resources.getIdentifier(
+                    "haarcascade_frontalface_default",
+                    "raw",
+                    context.packageName
+                )
+                if (cascadeId == 0) {
+                    Log.e(TAG, "Missing haarcascade_frontalface_default.xml in res/raw")
+                    return
+                }
+
+                context.resources.openRawResource(cascadeId).use { input ->
                     FileOutputStream(cascadeFile).use { output ->
                         input.copyTo(output)
                     }
                 }
             }
             faceCascade = CascadeClassifier(cascadeFile.absolutePath)
+            if (faceCascade?.empty() == true) {
+                faceCascade = null
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error loading cascade: ${e.message}")
         }
@@ -59,6 +72,11 @@ class FaceRecognitionProcessor(private val context: Context) {
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
+        if (faceCascade == null) {
+            onError("Face model is missing. Add haarcascade_frontalface_default.xml to res/raw.")
+            return
+        }
+
         executor.execute {
             try {
                 val faceMat = detectAndExtractFace(input)
@@ -86,6 +104,10 @@ class FaceRecognitionProcessor(private val context: Context) {
     ) {
         if (!hasRegisteredFace()) {
             onError("No face registered yet.")
+            return
+        }
+        if (faceCascade == null) {
+            onError("Face model is missing. Add haarcascade_frontalface_default.xml to res/raw.")
             return
         }
 
